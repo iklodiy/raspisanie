@@ -2,9 +2,9 @@ import Foundation
 
 /// Настройки внешнего вида. Значения по умолчанию можно менять прямо здесь.
 struct Config: Codable, Equatable {
-    var theme = "auto"
-    var accent = "1F4FD8"
-    var font = "round"        // round, default, serif, mono, helvetica, avenir, futura, trebuchet, verdana, georgia, palatino, times, courier, menlo, typewriter, optima, arialround, marker, chalkboard, noteworthy
+    var theme = "graphite"
+    var accent = "5C5C5C"
+    var font = "chalkboard"        // round, default, serif, mono, helvetica, avenir, futura, trebuchet, verdana, georgia, palatino, times, courier, menlo, typewriter, optima, arialround, marker, chalkboard, noteworthy
     var scale = 1.0           // 0.9, 1.0, 1.15
     var smartColors = false   // перемена зелёная, конец урока оранжевый
     var showNext = true

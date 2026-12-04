@@ -1,14 +1,34 @@
 import Foundation
 
 struct Lesson { let n: Int; let subject: String; let start: Date; let end: Date }
-struct RowData: Identifiable { let id: Int; let tag: String; let text: String; let time: String; let current: Bool }
+
+/// status: 0 прошёл, 1 идёт, 2 впереди
+struct RowData: Identifiable {
+    let id: Int
+    let tag: String
+    let subject: String
+    let time: String
+    let status: Int
+    let emoji: String
+    var text: String { "\(id). \(subject)" }
+}
+
 enum Kind { case lesson, pause, idle }
+
 struct ScheduleState {
-    let title: String
-    let caption: String
-    let target: Date
-    let rows: [RowData]
-    let kind: Kind
+    var title = ""
+    var caption = ""
+    var target = Date()
+    var kind = Kind.idle
+    var rows: [RowData] = []
+    var allRows: [RowData] = []
+    var dots: [Int] = []          // 0 прошёл, 1 идёт, 2 впереди
+    var progress: ClosedRange<Date>? = nil
+    var warn = false
+    var greeting = ""
+    var weekendText = ""
+    var vacLabel = ""
+    var vacText = ""
 }
 
 enum School {
@@ -49,6 +69,12 @@ enum School {
     static func at(_ d: Date, _ h: Int, _ m: Int) -> Date {
         cal.date(bySettingHour: h, minute: m, second: 0, of: d) ?? d
     }
+    static func dhm(_ s: TimeInterval) -> String {
+        if s <= 0 { return "0 мин" }
+        let t = Int(s)
+        let d = t / 86400, h = (t % 86400) / 3600, m = (t % 3600) / 60
+        return (d > 0 ? "\(d) д " : "") + ((d > 0 || h > 0) ? "\(h) ч " : "") + "\(m) мин"
+    }
     static func vacation(on d: Date) -> (from: String, to: String, name: String)? {
         let k = key(d)
         return vacations.first { k >= $0.from && k <= $0.to }
@@ -73,42 +99,119 @@ enum School {
         return nil
     }
 
-    static func row(_ l: Lesson, _ tag: String, current: Bool) -> RowData {
-        RowData(id: l.n, tag: tag, text: "\(l.n). \(l.subject)", time: "\(hm(l.start))–\(hm(l.end))", current: current)
+    static func emoji(_ subject: String) -> String {
+        let s = subject.lowercased()
+        let map: [(String, String)] = [
+            ("физ-ра", "🏃"), ("физик", "⚛️"), ("хими", "🧪"), ("биолог", "🧬"), ("географ", "🌍"),
+            ("истори", "🏛️"), ("литератур", "📖"), ("русск", "✏️"), ("иностран", "🗣️"), ("алгебр", "➗"),
+            ("геометр", "📐"), ("информат", "💻"), ("обществ", "👥"), ("вероятност", "🎲"),
+            ("труд", "🔧"), ("обзр", "🛡️"), ("классный", "🏫")
+        ]
+        for (k, v) in map where s.contains(k) { return v }
+        return ""
+    }
+
+    static func row(_ l: Lesson, _ tag: String, _ status: Int) -> RowData {
+        RowData(id: l.n, tag: tag, subject: l.subject, time: "\(hm(l.start))–\(hm(l.end))",
+                status: status, emoji: emoji(l.subject))
+    }
+
+    static func status(_ l: Lesson, _ now: Date) -> Int {
+        l.end <= now ? 0 : (l.start <= now ? 1 : 2)
     }
 
     static func state(at now: Date) -> ScheduleState {
+        var s = ScheduleState()
         let L = lessons(on: now)
+        let wd = cal.component(.weekday, from: now)
         let cur = L.first { $0.start <= now && now < $0.end }
         let up = L.filter { $0.start > now }
+        let rem = up.count + (cur == nil ? 0 : 1)
+
+        // приветствие
+        let h = cal.component(.hour, from: now)
+        let hello = h < 5 ? "Доброй ночи" : (h < 12 ? "Доброе утро" : (h < 18 ? "Добрый день" : "Добрый вечер"))
+        var extra = ""
+        if vacation(on: now) != nil { extra = "отдыхаем" }
+        else if wd == 6 { extra = "пятница, финишная прямая" }
+        else if wd == 2 && rem > 0 { extra = "новая неделя, поехали" }
+        else if rem > 0 { extra = "осталось уроков: \(rem)" }
+        s.greeting = extra.isEmpty ? hello : hello + ", " + extra
+
+        // до выходных
+        s.weekendText = "Выходные идут"
+        if vacation(on: now) != nil {
+            s.weekendText = "Каникулы идут"
+        } else if wd != 1 && wd != 7 {
+            if let day = cal.date(byAdding: .day, value: 6 - wd, to: now) {
+                let t = at(day, 14, 25)
+                if t > now { s.weekendText = dhm(t.timeIntervalSince(now)) }
+            }
+        }
+
+        // до каникул
+        s.vacLabel = "До каникул"
+        s.vacText = "—"
+        if let v = vacation(on: now) {
+            let end = cal.date(byAdding: .day, value: 1, to: date(from: v.to)) ?? now
+            s.vacLabel = v.name
+            s.vacText = "ещё " + dhm(end.timeIntervalSince(now))
+        } else if let nx = vacations.first(where: { date(from: $0.from) > now }) {
+            let word = nx.name.split(separator: " ").first.map { String($0).lowercased() } ?? ""
+            s.vacLabel = "До каникул · " + word
+            s.vacText = dhm(date(from: nx.from).timeIntervalSince(now))
+        }
+
+        if !L.isEmpty { s.dots = L.map { $0.end <= now ? 0 : ($0.start <= now ? 1 : 2) } }
 
         if let c = cur {
-            var rows = [row(c, "Сейчас", current: true)]
+            s.kind = .lesson
+            s.title = "Урок \(c.n) · \(c.subject)"
+            s.caption = "до звонка в \(hm(c.end))"
+            s.target = c.end
+            s.progress = c.start...c.end
+            s.warn = c.end.timeIntervalSince(now) <= 300
+            var rows = [row(c, "Сейчас", 1)]
             let tags = ["Дальше", "Потом"]
-            for (i, l) in up.prefix(2).enumerated() { rows.append(row(l, tags[i], current: false)) }
-            return ScheduleState(title: "Урок \(c.n) · \(c.subject)", caption: "до звонка в \(hm(c.end))",
-                                 target: c.end, rows: rows, kind: .lesson)
+            for (i, l) in up.prefix(2).enumerated() { rows.append(row(l, tags[i], 2)) }
+            s.rows = rows
+            s.allRows = L.map { row($0, "", status($0, now)) }
+            return s
         }
+
         if let n = up.first {
+            s.kind = .pause
+            s.title = (n.n == L.first?.n) ? "До первого урока" : "Перемена"
+            s.caption = "до урока \(n.n) в \(hm(n.start))"
+            s.target = n.start
+            let from = L.last(where: { $0.end <= now })?.end ?? n.start.addingTimeInterval(-3600)
+            s.progress = from...n.start
             let tags = ["Дальше", "Потом", "Затем"]
-            let rows = up.prefix(3).enumerated().map { row($0.element, tags[$0.offset], current: false) }
-            let title = (n.n == L.first?.n) ? "До первого урока" : "Перемена"
-            return ScheduleState(title: title, caption: "до урока \(n.n) в \(hm(n.start))",
-                                 target: n.start, rows: rows, kind: .pause)
+            s.rows = up.prefix(3).enumerated().map { row($0.element, tags[$0.offset], 2) }
+            s.allRows = L.map { row($0, "", status($0, now)) }
+            return s
         }
+
+        // уроки закончились / выходной / каникулы
+        s.kind = .idle
         let nd = nextSchoolDay(after: now)
         let first = nd.map { lessons(on: $0) } ?? []
         let tags = ["1-й", "2-й", "3-й"]
-        let rows = first.prefix(3).enumerated().map { row($0.element, tags[$0.offset], current: false) }
+        s.rows = first.prefix(3).enumerated().map { row($0.element, tags[$0.offset], 2) }
+        s.allRows = first.map { row($0, "", 2) }
+        s.target = first.first?.start ?? now
+        s.caption = "до первого урока"
         if let v = vacation(on: now) {
-            let end = cal.date(byAdding: .day, value: 1, to: date(from: v.to)) ?? now
-            return ScheduleState(title: v.name, caption: "до конца каникул", target: end, rows: rows, kind: .idle)
+            s.title = v.name
+            s.target = cal.date(byAdding: .day, value: 1, to: date(from: v.to)) ?? now
+            s.caption = "до конца каникул"
+        } else {
+            s.title = L.isEmpty ? "Сегодня без уроков" : "Уроки закончились"
         }
-        return ScheduleState(title: L.isEmpty ? "Сегодня без уроков" : "Уроки закончились",
-                             caption: "до первого урока", target: first.first?.start ?? now, rows: rows, kind: .idle)
+        return s
     }
 
-    /// Моменты, когда виджет должен перерисоваться: начало/конец уроков и полночь.
+    /// Моменты, когда виджет должен перерисоваться.
     static func boundaries(after now: Date, days: Int) -> [Date] {
         var out = Set<Date>()
         for i in 0..<days {
@@ -118,6 +221,8 @@ enum School {
             for l in lessons(on: d) {
                 if l.start > now { out.insert(l.start) }
                 if l.end > now { out.insert(l.end) }
+                let warn = l.end.addingTimeInterval(-300)
+                if warn > now { out.insert(warn) }
             }
         }
         return out.sorted()

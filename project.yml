@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
   Raspisanie:
@@ -19,6 +19,11 @@ targets:
       properties:
         CFBundleDisplayName: Расписание
         UILaunchScreen: {}
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.kz.schoolwidget.app
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: kz.schoolwidget.app
@@ -34,6 +39,11 @@ targets:
         CFBundleDisplayName: Расписание
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.kz.schoolwidget.app
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: kz.schoolwidget.app.widget

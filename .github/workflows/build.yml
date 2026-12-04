@@ -18,11 +18,18 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-      - name: Package IPA
+      - name: Copy app
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Raspisanie.app Payload/
-          zip -r Raspisanie.ipa Payload
+      - name: Embed entitlements (App Groups)
+        continue-on-error: true
+        run: |
+          brew install ldid
+          ldid -SApp/App.entitlements Payload/Raspisanie.app/Raspisanie
+          ldid -SWidget/Widget.entitlements Payload/Raspisanie.app/PlugIns/RaspisanieWidget.appex/RaspisanieWidget
+      - name: Zip IPA
+        run: zip -r Raspisanie.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: Raspisanie-ipa

@@ -16,6 +16,11 @@ extension UIColor {
         getRed(&r, green: &g, blue: &b, alpha: &a)
         return String(format: "%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
     }
+    var luminance: CGFloat {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b
+    }
     func mixed(white amount: CGFloat) -> UIColor {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         getRed(&r, green: &g, blue: &b, alpha: &a)
@@ -60,6 +65,24 @@ enum Themes {
 
     static func def(_ id: String) -> ThemeDef {
         list.first { $0.id == id } ?? list[1]
+    }
+
+    /// Палитра с учётом выбранного фона (тема, свой цвет или фото).
+    static func palette(_ cfg: Config) -> Palette {
+        let a = UIColor(hex: cfg.accent)
+        if cfg.bgMode == "photo" {
+            return Palette(bg: Color(UIColor(hex: "1B1B1F")), ink: Color.white, muted: Color.white.opacity(0.78),
+                           mark: Color.white.opacity(0.22), pen: Color(a.mixed(white: 0.4)))
+        }
+        if cfg.bgMode == "color" {
+            let bg = UIColor(hex: cfg.bgColor)
+            let dark = bg.luminance < 0.5
+            let ink = dark ? UIColor(hex: "F2F4F8") : UIColor(hex: "14213D")
+            return Palette(bg: Color(bg), ink: Color(ink), muted: Color(ink).opacity(0.65),
+                           mark: dark ? Color.white.opacity(0.18) : Color(a).opacity(0.22),
+                           pen: Color(dark ? a.mixed(white: 0.4) : a))
+        }
+        return palette(cfg.theme, accent: cfg.accent)
     }
 
     static func palette(_ id: String, accent: String) -> Palette {

@@ -19,6 +19,23 @@ targets:
       properties:
         CFBundleDisplayName: Расписание
         UILaunchScreen: {}
+        UIAppFonts:
+          - Nunito-Regular.ttf
+          - Nunito-Bold.ttf
+          - Quicksand-Regular.ttf
+          - Quicksand-Bold.ttf
+          - Comfortaa-Regular.ttf
+          - Comfortaa-Bold.ttf
+          - Montserrat-Regular.ttf
+          - Montserrat-Bold.ttf
+          - Rubik-Regular.ttf
+          - Rubik-Bold.ttf
+          - Manrope-Regular.ttf
+          - Manrope-Bold.ttf
+          - Raleway-Regular.ttf
+          - Raleway-Bold.ttf
+          - PTSans-Regular.ttf
+          - PTSans-Bold.ttf
     entitlements:
       path: App/App.entitlements
       properties:
@@ -37,6 +54,23 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Расписание
+        UIAppFonts:
+          - Nunito-Regular.ttf
+          - Nunito-Bold.ttf
+          - Quicksand-Regular.ttf
+          - Quicksand-Bold.ttf
+          - Comfortaa-Regular.ttf
+          - Comfortaa-Bold.ttf
+          - Montserrat-Regular.ttf
+          - Montserrat-Bold.ttf
+          - Rubik-Regular.ttf
+          - Rubik-Bold.ttf
+          - Manrope-Regular.ttf
+          - Manrope-Bold.ttf
+          - Raleway-Regular.ttf
+          - Raleway-Bold.ttf
+          - PTSans-Regular.ttf
+          - PTSans-Bold.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

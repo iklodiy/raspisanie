@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import PhotosUI
 
 @main
 struct RaspisanieApp: App {
@@ -11,6 +12,8 @@ struct RaspisanieApp: App {
 struct SettingsView: View {
     @State private var cfg = ConfigStore.load()
     @State private var sizeIdx = 1
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var photoMsg = ""
 
     private let accentPresets = ["1F4FD8", "7C3AED", "0F9D6B", "E8590C", "D6336C", "0E9AA7", "D62839"]
 
@@ -27,6 +30,12 @@ struct SettingsView: View {
             set: { cfg.accent = UIColor($0).hexString }
         )
     }
+    private var bgColorBinding: Binding<Color> {
+        Binding(
+            get: { Color(UIColor(hex: cfg.bgColor)) },
+            set: { cfg.bgColor = UIColor($0).hexString }
+        )
+    }
 
     private var preview: some View {
         VStack(spacing: 10) {
@@ -40,7 +49,7 @@ struct SettingsView: View {
                 ScheduleView(state: School.state(at: ctx.date), now: ctx.date, cfg: cfg, family: family)
                     .padding(14)
                     .frame(width: dims.width, height: dims.height, alignment: .topLeading)
-                    .background(Themes.palette(cfg.theme, accent: cfg.accent).bg)
+                    .background(BackgroundView(cfg: cfg))
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .frame(maxWidth: .infinity)
@@ -53,6 +62,7 @@ struct SettingsView: View {
             ForEach(Themes.list) { t in
                 Button {
                     cfg.theme = t.id
+                    cfg.bgMode = "theme"
                 } label: {
                     HStack(spacing: 6) {
                         Circle()
@@ -75,7 +85,7 @@ struct SettingsView: View {
 
     private var fontGrid: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
-            ForEach(Fonts.list) { fd in
+            ForEach(Fonts.available) { fd in
                 Button {
                     cfg.font = fd.id
                 } label: {
@@ -114,12 +124,77 @@ struct SettingsView: View {
         .padding(.vertical, 4)
     }
 
+    private func savePhoto(_ img: UIImage) {
+        let maxSide: CGFloat = 900
+        let longest = max(img.size.width, img.size.height)
+        let k = longest > 0 ? min(1, maxSide / longest) : 1
+        let size = CGSize(width: img.size.width * k, height: img.size.height * k)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in
+            img.draw(in: CGRect(origin: .zero, size: size))
+        }
+        guard let u = ConfigStore.groupURL()?.appendingPathComponent("background.jpg"),
+              let data = small.jpegData(compressionQuality: 0.85) else {
+            photoMsg = "Не удалось сохранить: нет связи с виджетом. Положите файл background.jpg в папку Shared на GitHub (см. подсказку ниже)."
+            return
+        }
+        do {
+            try data.write(to: u, options: .atomic)
+            BackgroundImage.invalidate()
+            photoMsg = "Фото сохранено."
+            cfg.bgMode = "photo"
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            photoMsg = "Ошибка записи файла."
+        }
+    }
+
+    private func removePhoto() {
+        if let u = ConfigStore.groupURL()?.appendingPathComponent("background.jpg") {
+            try? FileManager.default.removeItem(at: u)
+        }
+        BackgroundImage.invalidate()
+        photoMsg = "Фото убрано."
+        cfg.bgMode = "theme"
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     var body: some View {
         NavigationView {
             Form {
                 Section { preview }
                 Section(header: Text("Тема")) { themeGrid }
                 Section(header: Text("Цвет акцента")) { accentRow }
+                Section(header: Text("Фон виджета"),
+                        footer: Text("Фото хранится в общей папке приложения и виджета. Если связи нет, добавьте файл background.jpg (лучше до 1 МБ) в папку Shared на GitHub: виджет возьмёт его оттуда.")) {
+                    Picker("Фон", selection: $cfg.bgMode) {
+                        Text("Тема").tag("theme")
+                        Text("Цвет").tag("color")
+                        Text("Фото").tag("photo")
+                    }
+                    .pickerStyle(.segmented)
+                    if cfg.bgMode == "color" {
+                        ColorPicker("Цвет фона", selection: bgColorBinding)
+                    }
+                    if cfg.bgMode == "photo" {
+                        PhotosPicker(selection: $pickerItem, matching: .images) {
+                            Label("Выбрать фото", systemImage: "photo")
+                        }
+                        HStack {
+                            Text("Затемнение")
+                            Slider(value: $cfg.bgDim, in: 0...0.8)
+                        }
+                        HStack {
+                            Text("Размытие")
+                            Slider(value: $cfg.bgBlur, in: 0...20)
+                        }
+                        Button("Убрать фото", role: .destructive) { removePhoto() }
+                        if !photoMsg.isEmpty {
+                            Text(photoMsg).font(.footnote).foregroundColor(.secondary)
+                        }
+                    }
+                }
                 Section(header: Text("Шрифт и размер")) {
                     fontGrid
                     Picker("Размер текста", selection: $cfg.scale) {
@@ -158,6 +233,17 @@ struct SettingsView: View {
         .onChange(of: cfg) { c in
             ConfigStore.save(c)
             WidgetCenter.shared.reloadAllTimelines()
+        }
+        .onChange(of: pickerItem) { item in
+            guard let item = item else { return }
+            Task { @MainActor in
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let img = UIImage(data: data) {
+                    savePhoto(img)
+                } else {
+                    photoMsg = "Не удалось открыть фото."
+                }
+            }
         }
     }
 }

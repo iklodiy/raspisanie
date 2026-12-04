@@ -8,7 +8,7 @@ struct ScheduleView: View {
     let cfg: Config
     let family: WidgetFamily
 
-    private var pal: Palette { Themes.palette(cfg.theme, accent: cfg.accent) }
+    private var pal: Palette { Themes.palette(cfg) }
 
     private func f(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font {
         Fonts.font(cfg.font, size: size * CGFloat(cfg.scale), weight: w)

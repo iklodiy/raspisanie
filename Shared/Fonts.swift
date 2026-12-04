@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FontDef: Identifiable {
     let id: String
@@ -29,8 +30,25 @@ enum Fonts {
         FontDef(id: "arialround", name: "Arial Rounded", regular: "ArialRoundedMTBold", bold: "ArialRoundedMTBold", design: .default),
         FontDef(id: "marker", name: "Marker Felt", regular: "MarkerFelt-Thin", bold: "MarkerFelt-Wide", design: .default),
         FontDef(id: "chalkboard", name: "Chalkboard", regular: "ChalkboardSE-Regular", bold: "ChalkboardSE-Bold", design: .default),
-        FontDef(id: "noteworthy", name: "Noteworthy", regular: "Noteworthy-Light", bold: "Noteworthy-Bold", design: .default)
+        FontDef(id: "noteworthy", name: "Noteworthy", regular: "Noteworthy-Light", bold: "Noteworthy-Bold", design: .default),
+        // Шрифты, которые добавляются файлами .ttf в папку Shared (если файла нет, шрифт не показывается)
+        FontDef(id: "nunito", name: "Nunito", regular: "Nunito-Regular", bold: "Nunito-Bold", design: .default),
+        FontDef(id: "quicksand", name: "Quicksand", regular: "Quicksand-Regular", bold: "Quicksand-Bold", design: .default),
+        FontDef(id: "comfortaa", name: "Comfortaa", regular: "Comfortaa-Regular", bold: "Comfortaa-Bold", design: .default),
+        FontDef(id: "montserrat", name: "Montserrat", regular: "Montserrat-Regular", bold: "Montserrat-Bold", design: .default),
+        FontDef(id: "rubik", name: "Rubik", regular: "Rubik-Regular", bold: "Rubik-Bold", design: .default),
+        FontDef(id: "manrope", name: "Manrope", regular: "Manrope-Regular", bold: "Manrope-Bold", design: .default),
+        FontDef(id: "raleway", name: "Raleway", regular: "Raleway-Regular", bold: "Raleway-Bold", design: .default),
+        FontDef(id: "ptsans", name: "PT Sans", regular: "PTSans-Regular", bold: "PTSans-Bold", design: .default)
     ]
+
+    /// Только те шрифты, которые реально есть на устройстве.
+    static var available: [FontDef] {
+        list.filter { d in
+            guard let r = d.regular else { return true }
+            return UIFont(name: r, size: 12) != nil
+        }
+    }
 
     static func def(_ id: String) -> FontDef {
         list.first { $0.id == id } ?? list[0]

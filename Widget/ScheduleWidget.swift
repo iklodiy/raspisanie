@@ -25,11 +25,11 @@ struct Provider: TimelineProvider {
 }
 
 extension View {
-    @ViewBuilder func widgetBackground(_ color: Color) -> some View {
+    @ViewBuilder func widgetBackground<B: View>(_ bg: B) -> some View {
         if #available(iOS 17.0, *) {
-            self.containerBackground(color, for: .widget)
+            self.containerBackground(for: .widget) { bg }
         } else {
-            self.padding().background(color)
+            self.padding().background(bg)
         }
     }
 }
@@ -69,7 +69,7 @@ struct WidgetEntryView: View {
         } else {
             ScheduleView(state: entry.state, now: entry.date, cfg: entry.cfg, family: family)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .widgetBackground(Themes.palette(entry.cfg.theme, accent: entry.cfg.accent).bg)
+                .widgetBackground(BackgroundView(cfg: entry.cfg))
         }
     }
 }

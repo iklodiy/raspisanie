@@ -10,16 +10,8 @@ struct ScheduleView: View {
 
     private var pal: Palette { Themes.palette(cfg.theme, accent: cfg.accent) }
 
-    private var design: Font.Design {
-        switch cfg.font {
-        case "serif": return .serif
-        case "mono": return .monospaced
-        default: return .rounded
-        }
-    }
-
     private func f(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font {
-        .system(size: size * CGFloat(cfg.scale), weight: w, design: design)
+        Fonts.font(cfg.font, size: size * CGFloat(cfg.scale), weight: w)
     }
 
     private var ring: Color {

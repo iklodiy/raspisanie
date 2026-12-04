@@ -73,6 +73,33 @@ struct SettingsView: View {
         .padding(.vertical, 4)
     }
 
+    private var fontGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+            ForEach(Fonts.list) { fd in
+                Button {
+                    cfg.font = fd.id
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Физика 12:30")
+                            .font(Fonts.font(fd.id, size: 15, weight: .regular))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(fd.name)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(cfg.font == fd.id ? Color.accentColor.opacity(0.25) : Color.gray.opacity(0.12))
+                    .cornerRadius(10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
     private var accentRow: some View {
         HStack(spacing: 10) {
             ForEach(accentPresets, id: \.self) { hex in
@@ -94,12 +121,7 @@ struct SettingsView: View {
                 Section(header: Text("Тема")) { themeGrid }
                 Section(header: Text("Цвет акцента")) { accentRow }
                 Section(header: Text("Шрифт и размер")) {
-                    Picker("Шрифт", selection: $cfg.font) {
-                        Text("Округлый").tag("round")
-                        Text("Классика").tag("serif")
-                        Text("Моно").tag("mono")
-                    }
-                    .pickerStyle(.segmented)
+                    fontGrid
                     Picker("Размер текста", selection: $cfg.scale) {
                         Text("Мелкий").tag(0.9)
                         Text("Обычный").tag(1.0)

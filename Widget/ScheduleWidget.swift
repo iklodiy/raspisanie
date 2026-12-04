@@ -34,21 +34,38 @@ extension View {
     }
 }
 
+struct AccessoryView: View {
+    let entry: ScheduleEntry
+
+    var body: some View {
+        let s = entry.state
+        let left = s.target.timeIntervalSince(entry.date)
+        let t = left > 86_400 ? Text(School.dhm(left)) : Text(s.target, style: .timer)
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(s.title)
+                .font(.caption.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            t.font(.system(.title3, design: .rounded).bold())
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(s.caption)
+                .font(.caption2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+}
+
 struct WidgetEntryView: View {
     @Environment(\.widgetFamily) var family
     let entry: ScheduleEntry
 
     var body: some View {
         if family == .accessoryRectangular {
-            let s = entry.state
-            VStack(alignment: .leading, spacing: 1) {
-                Text(s.title).font(.caption.bold()).lineLimit(1)
-                Text(s.target, style: .timer)
-                    .font(.system(.title3, design: .rounded).bold())
-                    .monospacedDigit()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(s.caption).font(.caption2).lineLimit(1)
-            }
+            AccessoryView(entry: entry)
         } else {
             ScheduleView(state: entry.state, now: entry.date, cfg: entry.cfg, family: family)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
